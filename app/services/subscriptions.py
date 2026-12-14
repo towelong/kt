@@ -514,7 +514,6 @@ def _build_order(
         "exp_month": month,
         "exp_year": year,
         "cvv": card.cvv,
-        "bill_name": spec.byoc_plan_type,
         "auto_cancel_renew": True,
         "billing_country": spec.billing_country,
         "quote_id": quote_id,
