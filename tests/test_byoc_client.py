@@ -48,16 +48,26 @@ def order(
     state="completed",
     settlement="PAID",
     success=True,
+    error_message=None,
 ):
-    return {
+    if success:
+        result = "success"
+    elif state in {"failed", "cancelled"}:
+        result = "failed"
+    else:
+        result = "pending"
+    data = {
         "task_id": "TASK0001",
         "request_id": request_id,
         "payment_status": state,
         "settlement": settlement,
-        "recharge_result": "success" if success else "pending",
+        "recharge_result": result,
         "payment_success": success,
         "polling_required": not success,
     }
+    if error_message is not None:
+        data["error_message"] = error_message
+    return data
 
 
 def order_response(request_id, **kwargs):
@@ -289,3 +299,40 @@ async def test_status_returns_order():
         result = await client.status("task0001")
 
     assert result["task_id"] == "TASK0001"
+
+
+async def test_status_keeps_failure_error_message():
+    def handler(request: httpx.Request) -> httpx.Response:
+        return httpx.Response(
+            200,
+            json=order_response(
+                order()["request_id"],
+                state="failed",
+                settlement="NONE",
+                success=False,
+                error_message="  发卡行拒绝交易  ",
+            ),
+        )
+
+    async with make_client(handler) as client:
+        result = await client.status("TASK0001")
+
+    assert result["error_message"] == "发卡行拒绝交易"
+
+
+async def test_status_rejects_non_string_error_message():
+    def handler(request: httpx.Request) -> httpx.Response:
+        return httpx.Response(
+            200,
+            json=order_response(
+                order()["request_id"],
+                state="failed",
+                settlement="NONE",
+                success=False,
+                error_message={"code": "DECLINED"},
+            ),
+        )
+
+    async with make_client(handler) as client:
+        with pytest.raises(PollTimeout):
+            await client.status("TASK0001")

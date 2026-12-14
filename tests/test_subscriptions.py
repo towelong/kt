@@ -65,8 +65,15 @@ def quote(plan_type="plus", *, amount=2000, valid_for=600) -> Quote:
     )
 
 
-def order(request_id: str, *, state="completed", settlement="PAID", success=True):
-    return {
+def order(
+    request_id: str,
+    *,
+    state="completed",
+    settlement="PAID",
+    success=True,
+    error_message=None,
+):
+    data = {
         "task_id": "BTASK0001",
         "request_id": request_id,
         "payment_status": state,
@@ -75,6 +82,9 @@ def order(request_id: str, *, state="completed", settlement="PAID", success=True
         "payment_success": success,
         "polling_required": not success,
     }
+    if error_message is not None:
+        data["error_message"] = error_message
+    return data
 
 
 class FakeByoc:
@@ -540,6 +550,44 @@ async def test_conflict_recovery_uses_original_order(db_session):
     db_session.refresh(card)
     assert task.status == "succeeded"
     assert task.byoc_task_id == "BTASK0001"
+    assert card.reserved_until is None
+
+
+async def test_failed_order_exposes_upstream_error_message(db_session):
+    card = make_card(db_session, plan="plus")
+    task = new_task(db_session)
+    byoc = FakeByoc(
+        order_state=order(
+            "unused",
+            state="failed",
+            settlement="NONE",
+            success=False,
+            error_message="发卡行拒绝交易",
+        )
+    )
+
+    await process_subscription_task(db_session, task, byoc=byoc, settings=make_settings())
+
+    db_session.refresh(task)
+    db_session.refresh(card)
+    assert task.status == "failed"
+    assert task.last_error == "发卡行拒绝交易"
+    assert card.reserved_until is None
+
+
+async def test_failed_order_without_message_keeps_default(db_session):
+    card = make_card(db_session, plan="plus")
+    task = new_task(db_session)
+    byoc = FakeByoc(
+        order_state=order("unused", state="cancelled", settlement="NONE", success=False)
+    )
+
+    await process_subscription_task(db_session, task, byoc=byoc, settings=make_settings())
+
+    db_session.refresh(task)
+    db_session.refresh(card)
+    assert task.status == "failed"
+    assert task.last_error == "BYOC 订单失败"
     assert card.reserved_until is None
 
 

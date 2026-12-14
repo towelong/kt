@@ -252,6 +252,11 @@ class ByocClient:
             or (settlement == "UNKNOWN" and result != "uncertain")
         ):
             raise _InvalidResponse
+        message = order.get("error_message")
+        if message is not None:
+            if not isinstance(message, str):
+                raise _InvalidResponse
+            order["error_message"] = message.strip() or None
         return order
 
     # ------------------------------------------------------------------ 报价 / 校验

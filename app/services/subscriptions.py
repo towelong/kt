@@ -701,10 +701,16 @@ def _apply_order_state(session: Session, task: Task, order: dict[str, Any], now:
     state = order["payment_status"]
     if state in {"failed", "cancelled"}:
         task.status = STATUS_FAILED
-        task.last_error = "BYOC 订单失败"
+        task.last_error = (order.get("error_message") or "BYOC 订单失败")[:500]
         _release_card(session, task)
         _schedule_callback(session, task, now)
-        logger.error("订阅开通失败 task=%s byoc=%s state=%s", task.id, task.byoc_task_id, state)
+        logger.error(
+            "订阅开通失败 task=%s byoc=%s state=%s reason=%s",
+            task.id,
+            task.byoc_task_id,
+            state,
+            task.last_error,
+        )
         return
 
     if state == "requires_action":
