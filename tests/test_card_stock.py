@@ -3,12 +3,13 @@
 import logging
 from decimal import Decimal
 
+import pytest
 from sqlmodel import select
 
 from app import crud
 from app.models import Card, utcnow
 from app.services.card_events import handle_card_issue, handle_card_operation
-from app.services.card_stock import PLAN_SPECS, replenish
+from app.services.card_stock import PLAN_SPECS, _pick_us_bin, replenish
 from tests.factories import (
     REQUEST_NO,
     WEBHOOK_SECRET,
@@ -265,6 +266,36 @@ async def test_us_bin_must_start_with_5378(db_session, caplog):
     assert client.applies == []
     assert report.applied == []
     assert "没有可用的美国卡 BIN" in caplog.text
+
+
+def test_pick_us_bin_selects_first_us_5378_bin():
+    bins = [
+        us_bin(bin_id=1, country="SG", bin_number="537800"),
+        us_bin(bin_id=2, country="US", bin_number="486880"),
+        us_bin(bin_id=3, country="US", bin_number="537800"),
+        us_bin(bin_id=4, country="US", bin_number="537800"),
+    ]
+
+    assert _pick_us_bin(bins) is bins[2]
+
+
+@pytest.mark.parametrize(
+    "bins",
+    [
+        [],
+        [us_bin(country="SG")],
+        [us_bin(bin_number="486880")],
+        [us_bin(country=None)],
+    ],
+)
+def test_pick_us_bin_returns_none_without_match(bins):
+    assert _pick_us_bin(bins) is None
+
+
+def test_pick_us_bin_accepts_lowercase_us_country():
+    item = us_bin(country="us")
+
+    assert _pick_us_bin([item]) is item
 
 
 async def test_5378_bin_must_be_us(db_session, caplog):

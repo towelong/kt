@@ -153,6 +153,7 @@ uv run python -m tests.seed_app_db
 ## 订阅开通（BYOC）
 
 关掉 `SUBSCRIPTION_WORKER_ENABLED` 时接口只入库不执行；打开前必须配 `BYOC_API_KEY` 和 `TASK_PAYLOAD_KEY`。
+对外对接说明（请求/响应、回调签名、状态机）见 `docs/subscription-api.md`。
 
 ```
 POST /api/subscriptions

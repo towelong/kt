@@ -233,11 +233,13 @@ async def _ensure_usd_balance(
 
 
 def _pick_us_bin(bins: list[CardBin]) -> CardBin | None:
-    """只选美国、BIN 以 5378 开头的卡。"""
+    """只选美国、BIN 以 537872715 开头的预付卡。"""
     for item in bins:
         if (item.issuing_country or "").upper() != "US":
             continue
-        if not (item.bin or "").startswith("5378"):
+        if not (item.bin or "").startswith("537872715"):
+            continue
+        if (item.card_type or "").upper() != "PREPAID":
             continue
         return item
     return None
