@@ -59,9 +59,9 @@ class PlanSpec:
 
 PLAN_SPECS: tuple[PlanSpec, ...] = (
     PlanSpec(CardPlan.PLUS, Decimal("16"), "plus", "ph"),
-    PlanSpec(CardPlan.PRO100, Decimal("90"), "pro5", "eg"),
+    PlanSpec(CardPlan.PRO100, Decimal("90"), "pro5", "cl"),
     PlanSpec(CardPlan.PRO200, Decimal("150"), "pro20", "ph"),
-    PlanSpec(CardPlan.PRO500, Decimal("470"), "promax", "eg"),
+    PlanSpec(CardPlan.PRO500, Decimal("470"), "promax", "cl"),
 )
 
 PLAN_BY_NAME: dict[str, PlanSpec] = {spec.name: spec for spec in PLAN_SPECS}
